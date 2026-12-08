@@ -25,8 +25,18 @@ from payslip_render import build_payslip_full_html, render_image_download_button
 # =================================================================
 # ⚙️ 설정
 # =================================================================
-# app_push.py의 GSHEET_URL_PAYSLIP_SNAPSHOT과 반드시 동일한 시트 URL이어야 합니다.
-_SNAP_ID = str(st.secrets.get("org", {}).get("sheet_snap", "")).strip()
+# 기관 구분: 주소 끝 ?org=기관코드 (없으면 default_org)
+#   여러 기관: secrets [orgs.기관코드] name / sheet_snap  (+ 최상위 default_org = "기관코드")
+#   한 기관(이전 방식): secrets [org] sheet_snap
+# sheet_snap은 app_push.py의 해당 기관 sheet_snap과 반드시 같은 시트여야 합니다.
+_ORGS = {k: dict(v) for k, v in st.secrets.get("orgs", {}).items()}
+if _ORGS:
+    _q = st.query_params.get("org", "")
+    ORG_CODE = str(_q or st.secrets.get("default_org", "") or next(iter(_ORGS))).strip()
+    _ORG_CFG = _ORGS.get(ORG_CODE, {})
+else:
+    ORG_CODE, _ORG_CFG = "", dict(st.secrets.get("org", {}))
+_SNAP_ID = str(_ORG_CFG.get("sheet_snap", "")).strip()
 SNAPSHOT_SHEET_URL = ("https://docs.google.com/spreadsheets/d/" + _SNAP_ID + "/edit") if _SNAP_ID else ""
 
 MAX_FAIL = 5          # 이 횟수만큼 실패하면 잠금
@@ -55,12 +65,12 @@ def _get_gspread_client():
 
 
 @st.cache_data(ttl=SNAPSHOT_CACHE_TTL, show_spinner=False)
-def load_snapshot():
+def load_snapshot(sheet_url):
     """배포 시트에서 (member_key -> payroll dict) / 급여월 / 갱신시각을 읽어온다.
     대소문자 구분 없이 찾을 수 있도록 정규화 인덱스(norm_index)도 함께 만들고,
     '이름+주민번호뒷자리' 기준 로그인용 인덱스(rrn_index)도 함께 만든다."""
     gc = _get_gspread_client()
-    sh = gc.open_by_url(SNAPSHOT_SHEET_URL)
+    sh = gc.open_by_url(sheet_url)
 
     ws_snap = sh.worksheet("스냅샷")
     rows = ws_snap.get_all_values()[1:]  # 헤더 행 제외
@@ -97,12 +107,12 @@ def load_snapshot():
 
 
 @st.cache_data(ttl=300, show_spinner=False)
-def load_history():
+def load_history(sheet_url):
     """'이력' 시트에서 모든 과거 명세서를 읽어와, 사람별로 (연,월) -> 데이터 형태로 정리한다.
     같은 사람의 같은 달이 여러 번 게시됐으면(정정 등), 나중에 게시된 것을 우선한다.
     이력 시트가 아직 없으면(관리자가 아직 한 번도 게시 안 한 경우) 빈 딕셔너리를 반환한다."""
     gc = _get_gspread_client()
-    sh = gc.open_by_url(SNAPSHOT_SHEET_URL)
+    sh = gc.open_by_url(sheet_url)
     try:
         ws_hist = sh.worksheet("이력")
     except gspread.exceptions.WorksheetNotFound:
@@ -161,9 +171,21 @@ def _register_success(login_key: str):
 # =================================================================
 if "authed_member" not in st.session_state:
     st.session_state["authed_member"] = None
+# 다른 기관 주소로 들어오면 로그인 초기화 (기관 간 섞임 방지)
+if st.session_state.get("authed_org") != ORG_CODE:
+    st.session_state["authed_member"] = None
+    st.session_state["authed_org"] = ORG_CODE
+# payslip_render._org()가 이 기관의 [orgs.기관코드] 값(기관명·수당 안내 문구)을 읽도록 지정
+if _ORGS:
+    st.session_state["admin_org"] = ORG_CODE
 
 st.title("📄 급여명세서 조회")
+if _ORG_CFG.get("name"):
+    st.caption(_ORG_CFG["name"])
 
+if _ORGS and ORG_CODE not in _ORGS:
+    st.error("등록되지 않은 기관 주소입니다. 안내받은 링크를 다시 확인해주세요.")
+    st.stop()
 if not SNAPSHOT_SHEET_URL or SNAPSHOT_SHEET_URL.startswith("여기에"):
     st.error("이 포털이 아직 설정되지 않았습니다. 관리자에게 문의해주세요.")
     st.stop()
@@ -186,14 +208,15 @@ if st.session_state["authed_member"] is None:
         else:
             # 대소문자·공백 차이를 무시하고 비교하기 위해 정규화(공백 제거 + 대문자)한 키로 처리
             login_key_norm = "".join(f"{name_clean}{rrn_clean}".split()).upper()
-            locked, remain_sec = _check_lock(login_key_norm)
+            lock_key = f"{ORG_CODE}|{login_key_norm}"   # 잠금은 기관별로 따로
+            locked, remain_sec = _check_lock(lock_key)
 
             if locked:
                 mm, ss = divmod(remain_sec, 60)
                 st.error(f"🔒 5회 연속 조회 실패로 잠겼습니다. {mm}분 {ss}초 후 다시 시도해주세요.")
             else:
                 try:
-                    data, norm_index, rrn_index, pay_year, pay_month, updated_at, pay_date_str = load_snapshot()
+                    data, norm_index, rrn_index, pay_year, pay_month, updated_at, pay_date_str = load_snapshot(SNAPSHOT_SHEET_URL)
                 except Exception as e:
                     st.error("데이터를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.")
                     st.caption(f"(관리자 확인용: {e})")
@@ -201,11 +224,11 @@ if st.session_state["authed_member"] is None:
 
                 original_key = rrn_index.get(login_key_norm)
                 if original_key is not None:
-                    _register_success(login_key_norm)
+                    _register_success(lock_key)
                     st.session_state["authed_member"] = original_key
                     st.rerun()
                 else:
-                    _register_fail(login_key_norm)
+                    _register_fail(lock_key)
                     st.error("입력하신 정보와 일치하는 급여명세서를 찾을 수 없습니다. 이름과 주민등록번호 뒷자리를 다시 확인해주세요.")
 
     st.caption("⚠️ 5회 연속 실패 시 10분간 조회가 제한됩니다. 다른 사람의 정보로 조회를 시도하지 마세요.")
@@ -215,7 +238,7 @@ else:
     member_key = st.session_state["authed_member"]
 
     try:
-        data, norm_index, rrn_index, pay_year, pay_month, updated_at, pay_date_str = load_snapshot()
+        data, norm_index, rrn_index, pay_year, pay_month, updated_at, pay_date_str = load_snapshot(SNAPSHOT_SHEET_URL)
     except Exception as e:
         st.error("데이터를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.")
         st.caption(f"(관리자 확인용: {e})")
@@ -238,7 +261,7 @@ else:
 
     # ── 조회할 명세서 선택: 기본은 당월, 원하면 과거 달도 선택 가능 ──
     try:
-        history = load_history()
+        history = load_history(SNAPSHOT_SHEET_URL)
     except Exception:
         history = {}
     norm_key = "".join(member_key.split()).upper()
