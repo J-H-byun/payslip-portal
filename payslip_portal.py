@@ -26,17 +26,24 @@ from payslip_render import build_payslip_full_html, render_image_download_button
 # ⚙️ 설정
 # =================================================================
 # 기관 구분: 주소 끝 ?org=기관코드 (없으면 default_org)
-#   여러 기관: secrets [orgs.기관코드] name / sheet_snap  (+ 최상위 default_org = "기관코드")
+#   여러 기관: secrets [orgs.기관코드] name (+ 전용 시트를 쓰는 기관만 sheet_snap)
+#     sheet_snap 있음 → 그 시트의 스냅샷/메타/이력 탭
+#     sheet_snap 없음 → 공용 게시 시트(portal_sheet, 없으면 default_org 기관 시트)의 스냅샷_기관코드/메타_기관코드/이력_기관코드 탭
+#     기관코드는 app_push.py Secrets의 [orgs.기관코드]와 같아야 함
 #   한 기관(이전 방식): secrets [org] sheet_snap
-# sheet_snap은 app_push.py의 해당 기관 sheet_snap과 반드시 같은 시트여야 합니다.
 _ORGS = {k: dict(v) for k, v in st.secrets.get("orgs", {}).items()}
+TAB_SFX = ""
 if _ORGS:
-    _q = st.query_params.get("org", "")
-    ORG_CODE = str(_q or st.secrets.get("default_org", "") or next(iter(_ORGS))).strip()
+    _DEFAULT = str(st.secrets.get("default_org", "") or next(iter(_ORGS))).strip()
+    ORG_CODE = str(st.query_params.get("org", "") or _DEFAULT).strip()
     _ORG_CFG = _ORGS.get(ORG_CODE, {})
+    _SNAP_ID = str(_ORG_CFG.get("sheet_snap", "")).strip()
+    if not _SNAP_ID and ORG_CODE in _ORGS:
+        _SNAP_ID = str(st.secrets.get("portal_sheet", "") or _ORGS.get(_DEFAULT, {}).get("sheet_snap", "")).strip()
+        TAB_SFX = "_" + ORG_CODE
 else:
     ORG_CODE, _ORG_CFG = "", dict(st.secrets.get("org", {}))
-_SNAP_ID = str(_ORG_CFG.get("sheet_snap", "")).strip()
+    _SNAP_ID = str(_ORG_CFG.get("sheet_snap", "")).strip()
 SNAPSHOT_SHEET_URL = ("https://docs.google.com/spreadsheets/d/" + _SNAP_ID + "/edit") if _SNAP_ID else ""
 
 MAX_FAIL = 5          # 이 횟수만큼 실패하면 잠금
@@ -65,14 +72,14 @@ def _get_gspread_client():
 
 
 @st.cache_data(ttl=SNAPSHOT_CACHE_TTL, show_spinner=False)
-def load_snapshot(sheet_url):
+def load_snapshot(sheet_url, sfx=""):
     """배포 시트에서 (member_key -> payroll dict) / 급여월 / 갱신시각을 읽어온다.
     대소문자 구분 없이 찾을 수 있도록 정규화 인덱스(norm_index)도 함께 만들고,
     '이름+주민번호뒷자리' 기준 로그인용 인덱스(rrn_index)도 함께 만든다."""
     gc = _get_gspread_client()
     sh = gc.open_by_url(sheet_url)
 
-    ws_snap = sh.worksheet("스냅샷")
+    ws_snap = sh.worksheet("스냅샷" + sfx)
     rows = ws_snap.get_all_values()[1:]  # 헤더 행 제외
     data = {}
     norm_index = {}  # 정규화(공백 제거 + 대문자)된 키 -> 원본 키
@@ -94,7 +101,7 @@ def load_snapshot(sheet_url):
         except (json.JSONDecodeError, IndexError):
             continue
 
-    ws_meta = sh.worksheet("메타")
+    ws_meta = sh.worksheet("메타" + sfx)
     meta_rows = ws_meta.get_all_values()
     if len(meta_rows) < 2:
         raise RuntimeError("메타 정보가 없습니다. 관리자에게 스냅샷 재게시를 요청하세요.")
@@ -107,14 +114,14 @@ def load_snapshot(sheet_url):
 
 
 @st.cache_data(ttl=300, show_spinner=False)
-def load_history(sheet_url):
+def load_history(sheet_url, sfx=""):
     """'이력' 시트에서 모든 과거 명세서를 읽어와, 사람별로 (연,월) -> 데이터 형태로 정리한다.
     같은 사람의 같은 달이 여러 번 게시됐으면(정정 등), 나중에 게시된 것을 우선한다.
     이력 시트가 아직 없으면(관리자가 아직 한 번도 게시 안 한 경우) 빈 딕셔너리를 반환한다."""
     gc = _get_gspread_client()
     sh = gc.open_by_url(sheet_url)
     try:
-        ws_hist = sh.worksheet("이력")
+        ws_hist = sh.worksheet("이력" + sfx)
     except gspread.exceptions.WorksheetNotFound:
         return {}
 
@@ -216,7 +223,7 @@ if st.session_state["authed_member"] is None:
                 st.error(f"🔒 5회 연속 조회 실패로 잠겼습니다. {mm}분 {ss}초 후 다시 시도해주세요.")
             else:
                 try:
-                    data, norm_index, rrn_index, pay_year, pay_month, updated_at, pay_date_str = load_snapshot(SNAPSHOT_SHEET_URL)
+                    data, norm_index, rrn_index, pay_year, pay_month, updated_at, pay_date_str = load_snapshot(SNAPSHOT_SHEET_URL, TAB_SFX)
                 except Exception as e:
                     st.error("데이터를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.")
                     st.caption(f"(관리자 확인용: {e})")
@@ -238,7 +245,7 @@ else:
     member_key = st.session_state["authed_member"]
 
     try:
-        data, norm_index, rrn_index, pay_year, pay_month, updated_at, pay_date_str = load_snapshot(SNAPSHOT_SHEET_URL)
+        data, norm_index, rrn_index, pay_year, pay_month, updated_at, pay_date_str = load_snapshot(SNAPSHOT_SHEET_URL, TAB_SFX)
     except Exception as e:
         st.error("데이터를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.")
         st.caption(f"(관리자 확인용: {e})")
@@ -261,7 +268,7 @@ else:
 
     # ── 조회할 명세서 선택: 기본은 당월, 원하면 과거 달도 선택 가능 ──
     try:
-        history = load_history(SNAPSHOT_SHEET_URL)
+        history = load_history(SNAPSHOT_SHEET_URL, TAB_SFX)
     except Exception:
         history = {}
     norm_key = "".join(member_key.split()).upper()
