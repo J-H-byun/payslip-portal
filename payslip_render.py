@@ -75,15 +75,19 @@ def build_payslip_card_html(member_key: str, data: dict, pay_year: int, pay_mont
         .ps-card-container {{ container-type: inline-size; container-name: pscard; }}
         @container pscard (max-width: 480px) {{
             .ps-card {{ padding: 12px !important; }}
-            .ps-card table {{ font-size: 11px !important; }}
-            .ps-card td, .ps-card th {{ padding: 4px 3px !important; }}
+            .ps-card table {{ font-size: 13.5px !important; }}
+            .ps-card td, .ps-card th {{ padding: 7px 6px !important; }}
+            .ps-card table[style*="table-layout:fixed"] {{ font-size: 11px !important; }}
+            .ps-card table[style*="table-layout:fixed"] td, .ps-card table[style*="table-layout:fixed"] th {{ padding: 5px 3px !important; }}
             .ps-card table.ps-info td, .ps-card table.ps-info th {{ padding: 6px 5px !important; }}
             .ps-card .ps-title {{ font-size: 18px !important; }}
         }}
         @container pscard (max-width: 380px) {{
             .ps-card {{ padding: 8px !important; }}
-            .ps-card table {{ font-size: 9.5px !important; }}
-            .ps-card td, .ps-card th {{ padding: 3px 2px !important; }}
+            .ps-card table {{ font-size: 13px !important; }}
+            .ps-card td, .ps-card th {{ padding: 6px 5px !important; }}
+            .ps-card table[style*="table-layout:fixed"] {{ font-size: 10.5px !important; }}
+            .ps-card table[style*="table-layout:fixed"] td, .ps-card table[style*="table-layout:fixed"] th {{ padding: 4px 2px !important; }}
             .ps-card table.ps-info td, .ps-card table.ps-info th {{ padding: 5px 4px !important; }}
             .ps-card .ps-title {{ font-size: 16px !important; }}
         }}
