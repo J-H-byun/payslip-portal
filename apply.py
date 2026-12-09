@@ -17,7 +17,7 @@ HEAD = ["접수일시", "지원구분", "공고번호", "이름", "출생연도"
         "개인정보동의", "상태", "담당자", "메모", "처리일시"]
 지역 = ["의창구", "성산구", "마산합포구", "마산회원구", "진해구", "창원시 외"]
 요일 = ["월", "화", "수", "목", "금", "토", "일"]
-시간대 = ["오전 (06~12시)", "오후 (12~18시)", "저녁 (18~22시)", "야간 (22~06시)"]
+시각 = [f"{h:02d}:{m:02d}" for h in range(0, 24) for m in (0, 30)] + ["24:00"]
 
 CFG = dict(st.secrets.get("apply", {}))
 ORG = str(CFG.get("org_name", "") or "")
@@ -87,10 +87,14 @@ elif 구분 == "신입":
 이중시간 = st.number_input("타 기관 월 근무시간", 0, 300, 0) if 이중 == "있음" else 0
 
 st.markdown("#### 근무 희망")
-가능요일 = st.multiselect("가능 요일", 요일, placeholder="선택 (복수)")
-가능시간 = st.multiselect("가능 시간대", 시간대, placeholder="선택 (복수)")
+가능요일 = st.pills("가능 요일 (복수 선택)", 요일, selection_mode="multi") or []
 c1, c2 = st.columns(2)
-시간상세 = c1.text_input("시간 상세 (선택)", placeholder="예: 09~13시", max_chars=50)
+시작 = c1.selectbox("시작 시간", 시각, index=None, placeholder="선택")
+종료 = c2.selectbox("종료 시간", 시각, index=None, placeholder="선택")
+if 시작 and 종료 and 종료 <= 시작:
+    st.caption("종료 시간이 시작 시간보다 이르면 다음 날 종료로 접수")
+c1, c2 = st.columns(2)
+시간상세 = c1.text_input("시간 비고 (선택)", placeholder="예: 화·목은 오후만 가능", max_chars=50)
 희망량 = c2.text_input("희망 근무량 (선택)", placeholder="예: 주 20시간", max_chars=30)
 자차 = st.radio("자차 운행", ["가능", "불가"], horizontal=True, index=None)
 기타 = st.text_area("기타 사항 (선택)", max_chars=500, height=90)
@@ -103,7 +107,7 @@ st.caption(f"수집 항목: 이름, 출생연도, 성별, 연락처, 거주지�
 if st.button("제출", type="primary", use_container_width=True):
     전화 = _phone(연락처)
     빠짐 = [n for n, v in (("이름", 이름.strip()), ("출생연도", 출생), ("성별", 성별), ("연락처", 전화), ("거주지역", 구),
-                           ("구분", 구분), ("이중근로", 이중), ("가능 요일", 가능요일), ("가능 시간대", 가능시간),
+                           ("구분", 구분), ("이중근로", 이중), ("가능 요일", 가능요일), ("시작 시간", 시작), ("종료 시간", 종료),
                            ("자차 운행", 자차)) if not v]
     if 구분 == "신입" and not 실습:
         빠짐.append("실습 이수 여부")
@@ -115,7 +119,7 @@ if st.button("제출", type="primary", use_container_width=True):
         now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M")
         row = [now, "공고" if 공고번호 else "상시", 공고번호, 이름.strip(), str(출생), 성별, 전화,
                f"{구} {동.strip()}".strip(), 구분, 경력, 실습, 이중, str(이중시간) if 이중 == "있음" else "",
-               ",".join(가능요일), ",".join(가능시간), 시간상세.strip(), 희망량.strip(), 자차, 기타.strip(),
+               ",".join(d for d in 요일 if d in 가능요일), f"{시작}~{종료}" + (" (익일)" if 종료 <= 시작 else ""), 시간상세.strip(), 희망량.strip(), 자차, 기타.strip(),
                now, "접수", "", "", ""]
         try:
             with st.spinner("제출 중"):
