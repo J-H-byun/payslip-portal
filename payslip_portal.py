@@ -56,6 +56,9 @@ SCOPES = [
 ]
 
 st.set_page_config(page_title="급여명세서 조회", page_icon="📄", layout="centered")
+# 상단 Fork·GitHub·메뉴 아이콘 숨김 (근로자 화면 단순화)
+st.markdown("<style>[data-testid='stToolbar'], [data-testid='stHeaderActionElements'], [data-testid='stMainMenu'] "
+            "{display:none !important;}</style>", unsafe_allow_html=True)
 
 
 # =================================================================
