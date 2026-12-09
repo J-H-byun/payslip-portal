@@ -139,8 +139,7 @@ def build_payslip_card_html(member_key: str, data: dict, pay_year: int, pay_mont
                     <tr style="background-color:#f1f3f5; font-weight:bold;"><td style="border:1px solid #dee2e6; padding:7px;">공제액 계</td><td style="border:1px solid #dee2e6; padding:7px; text-align:right; white-space:nowrap; color:#e03131;">{total_deduct:,} 원</td></tr>
                 </table>
             </div>
-        </div>
-        {_note6(data)}
+        </div>{_note6(data)}
         <div style="margin-top:15px; background-color:#e8f5e9; padding:10px; border-radius:4px; display:flex; justify-content:space-between; align-items:center; font-weight:bold; font-size:14px; border:1px solid #c8e6c9;">
             <span>💰 차인 지급액 (실수령액)</span>
             <span style="font-size:16px; color:#2e7d32;">{net_pay:,} 원</span>
