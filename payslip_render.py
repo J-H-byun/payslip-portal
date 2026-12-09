@@ -36,6 +36,17 @@ def _fmt_h(val: float) -> str:
     return s if s else "0"
 
 
+def _note6(data: dict) -> str:
+    """⑥ 기타 수당 구성 한 줄 (자동 산출 게시분에만 '⑥내역'이 있음 · 없으면 표시 안 함)"""
+    items = [(str(n), int(v)) for n, v in (data.get("⑥내역") or []) if v]
+    if not items:
+        return ""
+    esc = lambda s: s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    body = " + ".join(f"{esc(n)} {v:,}원" for n, v in items)
+    return (f'<div style="margin-top:6px; font-size:11px; color:#868e96; line-height:1.5;">'
+            f'※ ⑥ 기타 수당 {sum(v for _, v in items):,}원 = {body}</div>')
+
+
 def build_payslip_card_html(member_key: str, data: dict, pay_year: int, pay_month: int, pay_date_str: str = None) -> str:
     """명세서 카드(HTML 조각)를 만든다. member_key는 '이름+생년월일6자리' 형식(예: 홍길동641107).
     pay_date_str: 실제 임금지급일(예: '2026-08-25'). 미제공 시 '-'로 표시(근로기준법 시행령 27조의2 3호 기재사항)."""
@@ -129,6 +140,7 @@ def build_payslip_card_html(member_key: str, data: dict, pay_year: int, pay_mont
                 </table>
             </div>
         </div>
+        {_note6(data)}
         <div style="margin-top:15px; background-color:#e8f5e9; padding:10px; border-radius:4px; display:flex; justify-content:space-between; align-items:center; font-weight:bold; font-size:14px; border:1px solid #c8e6c9;">
             <span>💰 차인 지급액 (실수령액)</span>
             <span style="font-size:16px; color:#2e7d32;">{net_pay:,} 원</span>
