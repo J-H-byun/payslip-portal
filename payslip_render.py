@@ -114,8 +114,8 @@ def build_payslip_card_html(member_key: str, data: dict, pay_year: int, pay_mont
                 <td style="border:1px solid #dee2e6; padding:8px; text-align:center;" colspan="3"><span style="font-weight:bold;">{_fmt_h((data["국비시간"]+data["도비시간"]+data["시비시간"])+(data["국비할증시간"]+data["도비할증시간"]+data["시비할증시간"])*1.5)}시간</span> <span style="color:#868e96;">[국비: {_fmt_h(data["국비시간"]+data["국비할증시간"]*1.5)}시간 / 도비: {_fmt_h(data["도비시간"]+data["도비할증시간"]*1.5)}시간 / 시비: {_fmt_h(data["시비시간"]+data["시비할증시간"]*1.5)}시간]</span></td>
             </tr>
         </table>
-        <div style="display:flex; gap:15px;">
-            <div style="flex:1;">
+        <div style="display:flex; flex-wrap:wrap; gap:15px;">
+            <div style="flex:1 1 260px; min-width:0;">
                 <div style="background-color:#e3faf2; padding:5px; text-align:center; font-weight:bold; border:1px solid #c3fae8; color:#0ca678; font-size:13px;">■ 지 급 내 역</div>
                 <table style="width:100%; border-collapse:collapse; font-size:12px;">
                     <tr><th style="border:1px solid #dee2e6; padding:6px; text-align:left; background-color:#f8f9fa;">① 기본급 (재원통합)</th><td style="border:1px solid #dee2e6; padding:6px; text-align:right; white-space:nowrap;">{data["기본급"]+edu_allowance:,} 원</td></tr>
@@ -127,7 +127,7 @@ def build_payslip_card_html(member_key: str, data: dict, pay_year: int, pay_mont
                     <tr style="background-color:#f1f3f5; font-weight:bold;"><td style="border:1px solid #dee2e6; padding:7px;">지급액 계</td><td style="border:1px solid #dee2e6; padding:7px; text-align:right; white-space:nowrap;">{total_pay:,} 원</td></tr>
                 </table>
             </div>
-            <div style="flex:1;">
+            <div style="flex:1 1 260px; min-width:0;">
                 <div style="background-color:#fff5f5; padding:5px; text-align:center; font-weight:bold; border:1px solid #ffe3e3; color:#e03131; font-size:13px;">■ 공 제 내 역</div>
                 <table style="width:100%; border-collapse:collapse; font-size:12px;">
                     <tr><th style="border:1px solid #dee2e6; padding:6px; text-align:left; background-color:#f8f9fa;">국민연금</th><td style="border:1px solid #dee2e6; padding:6px; text-align:right; white-space:nowrap;">{data["국민연금"]:,} 원</td></tr>
@@ -141,7 +141,7 @@ def build_payslip_card_html(member_key: str, data: dict, pay_year: int, pay_mont
             </div>
         </div>{_note6(data)}
         <div style="margin-top:15px; background-color:#e8f5e9; padding:10px; border-radius:4px; display:flex; justify-content:space-between; align-items:center; font-weight:bold; font-size:14px; border:1px solid #c8e6c9;">
-            <span>💰 차인 지급액 (실수령액)</span>
+            <span>차인 지급액 (실수령액)</span>
             <span style="font-size:16px; color:#2e7d32;">{net_pay:,} 원</span>
         </div>
         <div style="margin-top:20px; background-color:#f1f3f5; padding:5px; text-align:center; font-weight:bold; font-size:13px;">■ 재원별 세부 내역 (국비 / 도비 / 시비)</div>
