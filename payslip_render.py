@@ -209,7 +209,7 @@ def build_payslip_card_html(member_key: str, data: dict, pay_year: int, pay_mont
             <tr><th style="border:1px solid #dee2e6; padding:5px; text-align:left; background-color:#f8f9fa;">③ 할증(가산근로)</th><td style="border:1px solid #dee2e6; padding:5px;"><i>근로시간(할증) × 시간당 할증임금 (야간/연장 등 가산근로 해당분)</i></td></tr>
             <tr><th style="border:1px solid #dee2e6; padding:5px; text-align:left; background-color:#f8f9fa;">④ 가산수당</th><td style="border:1px solid #dee2e6; padding:5px;"><i>{_org('note_gasan', '(근로시간(기본) × 3,300원 + 근로시간(할증) × 4,950원) × 75%')}</i></td></tr>
             <tr><th style="border:1px solid #dee2e6; padding:5px; text-align:left; background-color:#f8f9fa;">⑤ 교통비</th><td style="border:1px solid #dee2e6; padding:5px;"><i>{_org('note_transport', '제공기관 거리 10km 미만: 1회 6,000원 / 10km 이상: 1회 9,000원')}</i></td></tr>
-            <tr><th style="border:1px solid #dee2e6; padding:5px; text-align:left; background-color:#f8f9fa;">⑥ 법정공휴일 수당</th><td style="border:1px solid #dee2e6; padding:5px;"><i>(기본급 시급 × 공휴일 근로시간 × 1.5) + (기본급 × 일일 소정근로시간) − 휴일 산정임금</i></td></tr>
+            <tr><th style="border:1px solid #dee2e6; padding:5px; text-align:left; background-color:#f8f9fa;">⑥ 기타 수당</th><td style="border:1px solid #dee2e6; padding:5px;"><i>법정공휴일 수당 [(기본급 시급 × 공휴일 근로시간 × 1.5) + (기본급 × 일일 소정근로시간) − 휴일 산정임금] + 기타 과세수당 (해당 월 지급분)</i></td></tr>
         </table>
     </div>
     </div>
