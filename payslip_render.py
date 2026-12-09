@@ -75,7 +75,8 @@ def build_payslip_card_html(member_key: str, data: dict, pay_year: int, pay_mont
         .ps-card-container {{ container-type: inline-size; container-name: pscard; }}
         @container pscard (max-width: 480px) {{
             .ps-card {{ padding: 12px !important; }}
-            .ps-card table {{ font-size: 13.5px !important; }}
+            .ps-card table {{ font-size: 13px !important; }}
+            .ps-card table.ps-pay th, .ps-card table.ps-pay td, .ps-card table.ps-info th {{ white-space: nowrap !important; }}
             .ps-card td, .ps-card th {{ padding: 7px 6px !important; }}
             .ps-card table[style*="table-layout:fixed"] {{ font-size: 11px !important; }}
             .ps-card table[style*="table-layout:fixed"] td, .ps-card table[style*="table-layout:fixed"] th {{ padding: 5px 3px !important; }}
@@ -84,8 +85,9 @@ def build_payslip_card_html(member_key: str, data: dict, pay_year: int, pay_mont
         }}
         @container pscard (max-width: 380px) {{
             .ps-card {{ padding: 8px !important; }}
-            .ps-card table {{ font-size: 13px !important; }}
-            .ps-card td, .ps-card th {{ padding: 6px 5px !important; }}
+            .ps-card table {{ font-size: 12px !important; }}
+            .ps-card td, .ps-card th {{ padding: 6px 4px !important; }}
+            .ps-card table.ps-pay th, .ps-card table.ps-pay td, .ps-card table.ps-info th {{ white-space: nowrap !important; }}
             .ps-card table[style*="table-layout:fixed"] {{ font-size: 10.5px !important; }}
             .ps-card table[style*="table-layout:fixed"] td, .ps-card table[style*="table-layout:fixed"] th {{ padding: 4px 2px !important; }}
             .ps-card table.ps-info td, .ps-card table.ps-info th {{ padding: 5px 4px !important; }}
@@ -121,7 +123,7 @@ def build_payslip_card_html(member_key: str, data: dict, pay_year: int, pay_mont
         <div style="display:flex; flex-wrap:wrap; gap:15px;">
             <div style="flex:1 1 260px; min-width:0;">
                 <div style="background-color:#e3faf2; padding:5px; text-align:center; font-weight:bold; border:1px solid #c3fae8; color:#0ca678; font-size:13px;">■ 지 급 내 역</div>
-                <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                <table class="ps-pay" style="width:100%; border-collapse:collapse; font-size:12px;">
                     <tr><th style="border:1px solid #dee2e6; padding:6px; text-align:left; background-color:#f8f9fa;">① 기본급 (재원통합)</th><td style="border:1px solid #dee2e6; padding:6px; text-align:right; white-space:nowrap;">{data["기본급"]+edu_allowance:,} 원</td></tr>
                     <tr><th style="border:1px solid #dee2e6; padding:6px; text-align:left; background-color:#f8f9fa;">② 주휴수당</th><td style="border:1px solid #dee2e6; padding:6px; text-align:right; white-space:nowrap;">{data["주휴수당"]:,} 원</td></tr>
                     <tr><th style="border:1px solid #dee2e6; padding:6px; text-align:left; background-color:#f8f9fa;">③ 할증(가산근로)</th><td style="border:1px solid #dee2e6; padding:6px; text-align:right; white-space:nowrap;">{data["국비_할증"]+data["도비_할증"]+data["시비_할증"]:,} 원</td></tr>
@@ -133,7 +135,7 @@ def build_payslip_card_html(member_key: str, data: dict, pay_year: int, pay_mont
             </div>
             <div style="flex:1 1 260px; min-width:0;">
                 <div style="background-color:#fff5f5; padding:5px; text-align:center; font-weight:bold; border:1px solid #ffe3e3; color:#e03131; font-size:13px;">■ 공 제 내 역</div>
-                <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                <table class="ps-pay" style="width:100%; border-collapse:collapse; font-size:12px;">
                     <tr><th style="border:1px solid #dee2e6; padding:6px; text-align:left; background-color:#f8f9fa;">국민연금</th><td style="border:1px solid #dee2e6; padding:6px; text-align:right; white-space:nowrap;">{data["국민연금"]:,} 원</td></tr>
                     <tr><th style="border:1px solid #dee2e6; padding:6px; text-align:left; background-color:#f8f9fa;">건강보험</th><td style="border:1px solid #dee2e6; padding:6px; text-align:right; white-space:nowrap;">{data["건강보험"]:,} 원</td></tr>
                     <tr><th style="border:1px solid #dee2e6; padding:6px; text-align:left; background-color:#f8f9fa;">장기요양보험</th><td style="border:1px solid #dee2e6; padding:6px; text-align:right; white-space:nowrap;">{data["요양보험"]:,} 원</td></tr>
